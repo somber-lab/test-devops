@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-devops
+  namespace: ns-test-devops
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: test-devops
+  template:
+    metadata:
+      labels:
+        app: test-devops
+    spec:
+      containers:
+      - name: test-devops
+        image: docker.somber.es/test-devops:$(VERSION)
+        # image: docker.somber.es/test-devops:latest
+        imagePullPolicy: IfNotPresent        
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "200m"
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: test-devops-svc
+  namespace: ns-test-devops
+spec:
+  selector:
+    app: test-devops
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: test-devops-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  namespace: ns-test-devops
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: test-devops.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: test-devops-svc
+            port:
+              number: 80    
